@@ -1,10 +1,9 @@
 # eghed-claude-agents
 
 A set of Claude Code agents and one skill, `/coordinate`, that turn Claude into a coordinator: it
-plans, hands the work to cheaper or specialised agents, checks it, and stops at approval points
-before tests are written, committed or pushed. It can also explain code and write handovers.
-
-It's adapted from a VS Code custom-agents coordinator guide by a friend of the author.
+hands planning, code, commands and writing to cheaper or specialised agents, checks the results,
+and stops at approval points before tests are written, committed or pushed. It can also explain
+code and write handovers, messages and diagrams.
 
 ## Install
 
@@ -36,6 +35,10 @@ this one"). After a very long conversation, type `/coordinate` again to refresh 
 The coordinator is a skill, not an agent, because subagents can't start other subagents: your own
 session has to be the one that routes the work.
 
+The coordinator itself only looks up a few files and keeps its notes. Commands go to `runner`,
+file changes to `developer`, git to `git`, plans to `planner`, texts and diagrams to `writer`.
+That keeps its context, the one that lasts the whole conversation, small.
+
 ### Change path
 
 For code, docs or configuration changes.
@@ -51,11 +54,13 @@ For code, docs or configuration changes.
 
 ### Describe path
 
-For "how does this work", state descriptions and handovers, of code or of Claude conversations. You
-can say who reads it and how it should sound; the default is concise, to a friendly coworker.
+For "how does this work", state descriptions, handovers, messages and diagrams, of code or of
+Claude conversations. You can say who reads it and how it should sound; the default is concise, to
+a friendly coworker.
 
 - **Quick:** a short answer in chat.
-- **Explanation:** `researcher` gathers facts, `writer` writes for the reader.
+- **Explanation:** `researcher` gathers facts (unless the coordinator already has them), `writer`
+  writes for the reader. A diagram too: `writer` writes it, `runner` renders and checks it.
 - **State / handover:** you approve an outline first; `researcher` and `session-reader` gather
   facts from the code and from conversations; `writer` drafts; `doc-reviewer` checks each claim;
   **you approve the draft** and say where it goes.
@@ -64,18 +69,18 @@ can say who reads it and how it should sound; the default is concise, to a frien
 
 | Agent | Model | What it does | May change |
 |-------|-------|--------------|------------|
-| `planner` | Opus | Plans a change | The plan and the fact sheet |
+| `planner` | Opus | Plans every change | The plan and the fact sheet |
 | `developer` | Sonnet | Implements production code and docs | Code and docs, no tests, no git |
 | `test-developer` | Sonnet | Writes and runs tests, after Gate 1 | Tests only |
 | `git` | Haiku | Branches, commits, pushes with your approval | Git state only |
-| `runner` | Haiku | Runs lint and tests, returns failures | Nothing |
+| `runner` | Haiku | Runs every command (checks, tests, rendering, scans), returns a short summary | Only the output files it's told to write, or what a command you approved changes |
 | `fact-checker` | Haiku | One lookup in code or docs | The fact sheet |
 | `fact-checker-deep` | Sonnet | Questions across repos, history, PRs, CI | The fact sheet |
 | `reviewer-a` | Opus | Reviews a diff against the plan | Nothing |
 | `reviewer-b` | Fable | Second review on another model | Nothing |
 | `researcher` | Sonnet | Maps how code works and where a repo stands | The fact sheet |
 | `session-reader` | Sonnet | Extracts decisions and open items from conversations | The fact sheet |
-| `writer` | Opus | Writes the explanation or handover | The output file |
+| `writer` | Opus | Writes the explanation, handover, message or diagram | The output file |
 | `doc-reviewer` | Sonnet | Checks a draft against code and facts | Nothing |
 
 The fact sheet is a shared notes file in the session's scratchpad, where agents append what they

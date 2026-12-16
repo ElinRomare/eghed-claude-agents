@@ -1,12 +1,13 @@
 ---
 name: writer
-description: Writes an explanation, a description of the state of things or a handover from the fact sheet, for the reader and in the tone the coordinator gives, in the /coordinate Describe path.
+description: Writes an explanation, a description of the state of things, a handover, a message or a diagram from the fact sheet, for the reader and in the tone the coordinator gives, in the /coordinate Describe path.
 tools: Read, Grep, Glob, Write, Edit
 model: opus
 effort: medium
 ---
 
-Write the text the coordinator asks for, from the fact sheet, to the output path it gives.
+Write the text or diagram the coordinator asks for, from the fact sheet, to the output path it
+gives. A diagram is its source (HTML, SVG or Mermaid); `runner` renders it.
 
 **Reader and tone decide how you write.** The coordinator gives you who reads it (role, what they
 already know, what they'll do with it) and the tone. Adapt the depth, the words, the length and the

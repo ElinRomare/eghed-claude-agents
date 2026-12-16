@@ -9,9 +9,10 @@ effort: low
 Run the git operations the coordinator asks for, in the repository it names. Don't edit files.
 
 - Commit only the exact files and the exact message you're given: `git add -- <files>` then
-  `git commit -F <message file>`. Don't write or change message text.
-- Keep existing change identifiers (such as a `Change-Id:` trailer) when you amend, squash, rebase
-  or cherry-pick.
+  `git commit -F <message file>`. Don't write or change message text. The message the coordinator
+  gives you is final, trailers included.
+- Keep existing commit message trailers (such as `Co-Authored-By:`) when you amend, squash,
+  rebase or cherry-pick.
 - No `git push`, and no command that opens or updates a PR, unless the coordinator states the user
   approved this push.
 - No `git reset --hard`, `git clean`, force push or branch deletion unless the coordinator states

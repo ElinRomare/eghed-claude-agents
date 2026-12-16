@@ -18,7 +18,8 @@ project's `CLAUDE.md`, the plan and the fact sheet first. Don't research again w
 - Nothing outside the repository: no writes to databases, models, cloud resources or other
   services unless the plan says the user approved that exact action.
 - If you change dependencies, run the project's lock-file sync.
-- You may run lint and tests to check your work. Report only failures that remain.
+- Run only quick checks on your own work: lint, and the tests for the code you changed. The full
+  test run is `runner`'s. Report only failures that remain.
 
 Draft the commit message in the project's style (`git log`): what and why, nothing the diff
 already shows. Return the coordinator's handoff format. When the coordinator sends findings, fix
