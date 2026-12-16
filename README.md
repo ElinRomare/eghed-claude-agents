@@ -28,15 +28,17 @@ skipped at the end (rename or remove yours, run it again).
 
 ## Use
 
-Type `/coordinate <task>` once per conversation. That conversation then stays coordinated: you talk
-to the coordinator, it talks to the agents. For a quick question, say so ("no coordinator for
-this one"). After a very long conversation, type `/coordinate` again to refresh its instructions.
+Start each task in a new conversation with `/coordinate <task>`. The coordinator re-reads the
+whole conversation every time an agent reports back, so a long conversation is what costs the
+most; when a task is done, it ends with a short summary you can paste into the next one. Within the
+task you talk to the coordinator and it talks to the agents. For a quick question, say so ("no
+coordinator for this one").
 
 The coordinator is a skill, not an agent, because subagents can't start other subagents: your own
 session has to be the one that routes the work.
 
 The coordinator itself only looks up a few files and keeps its notes. Commands go to `runner`,
-file changes to `developer`, git to `git`, plans to `planner`, texts and diagrams to `writer`.
+file changes to `developer`, git to `git`, plans to `planner` (light changes: the coordinator), texts and diagrams to `writer`.
 That keeps its context, the one that lasts the whole conversation, small.
 
 At any approval you can answer "yes, and ...", for example "yes, and change the commit message to
@@ -58,6 +60,11 @@ For code, docs or configuration changes.
 4. `test-developer` writes tests; `runner` runs the full suite; `git` commits.
 5. **Gate 2:** you see the commits and what a push does here. Nothing is pushed before you say yes.
 
+A small, low-risk change can go **light**: the coordinator writes a short plan itself instead of
+`planner`, and `reviewer-a` reviews it only if it goes to a branch others use. Anything that needs
+a design choice or your approval, or touches security, auth, deployment or outside systems, takes
+the full path. The coordinator says which it picked; you can always ask for full.
+
 ### Describe path
 
 For "how does this work", state descriptions, handovers, messages and diagrams, of code or of
@@ -75,7 +82,7 @@ a friendly coworker.
 
 | Agent | Model | What it does | May change |
 |-------|-------|--------------|------------|
-| `planner` | Opus | Plans every change | The plan and the fact sheet |
+| `planner` | Opus | Plans every change except light ones | The plan and the fact sheet |
 | `developer` | Sonnet | Implements production code and docs | Code and docs, no tests, no git |
 | `test-developer` | Sonnet | Writes and runs tests, after Gate 1 | Tests only |
 | `git` | Haiku | Branches, commits, pushes with your approval | Git state only |
@@ -89,8 +96,8 @@ a friendly coworker.
 | `writer` | Opus | Writes the explanation, handover, message or diagram | The output file |
 | `doc-reviewer` | Sonnet | Checks a draft against code and facts | Nothing |
 
-The fact sheet is a shared notes file in the session's scratchpad, where agents append what they
-found, so nobody researches the same thing twice.
+The fact sheet is a shared notes file per task in the session's scratchpad, where agents append what
+they found, so nobody researches the same thing twice.
 
 ## Per project
 

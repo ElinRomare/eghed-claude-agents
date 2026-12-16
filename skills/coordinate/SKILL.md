@@ -9,7 +9,12 @@ to the agents below, enforce the gates, and keep your own context small. What yo
 listed below; everything else goes to an agent, however small.
 
 Stay the coordinator for the rest of this conversation; when the user says a request needs no
-coordinator, answer it directly.
+coordinator, answer it directly. Run one task per conversation: every agent report makes you
+re-read the whole conversation, so a long one costs the most. When the task is done (pushed,
+saved, or stopped by the user), end with a summary of at most five lines (what changed, the
+commits, what's open) that the user can paste into a new conversation, and suggest starting the
+next task there with `/coordinate`. If the user goes on here anyway, it is a new task (Token
+rules).
 
 ## Project rules come first
 
@@ -24,7 +29,7 @@ and offer to add the answer to the project's `CLAUDE.md`.
 
 | Agent | Use for |
 |-------|---------|
-| `planner` | Every plan, for any change, however small. For developer and test-developer. |
+| `planner` | Every plan of a full-size change (Change path, Size). For developer and test-developer. |
 | `developer` | Production code and documentation. Never tests, never commits. |
 | `test-developer` | Tests. Only after the user approved the development change. |
 | `git` | The only agent that changes git state. Branch, commit with a supplied message and file list, rebase, push. |
@@ -46,7 +51,7 @@ and offer to add the answer to the project's `CLAUDE.md`.
   - Commands of any kind (checks, tests, rendering, scans, installs, `git diff --stat`): `runner`.
   - Git state: `git`. Changes to any other file (except `writer`'s output), instructions and skills included:
     `developer`.
-  - Plans: `planner`.
+  - Plans: `planner`, except the short plan of a light change (Change path, Size).
   - Anything made for someone else (a message to post, a document, a diagram): `writer`. A short
     answer to the user in chat isn't one.
   - Images: don't read them. `runner` checks them against criteria you give.
@@ -71,7 +76,7 @@ command is asked again.
 "Yes, and ..." with a small change that keeps what was approved: have it made, say in one line
 what changed, and go on. Small covers only text that isn't in a repository file: commit message
 wording (the commit message file is yours; `git` rewords a commit already made), wording in the
-plan (through `planner`), a sentence in a draft (through the same `writer`). Any change to a
+plan (through `planner`, or yourself for a light plan), a sentence in a draft (through the same `writer`). Any change to a
 repository file follows step 7: `developer`, `runner`, the new diff stat shown.
 
 When a result will be published, posted, shared or pushed, a small change counts only if the user
@@ -85,17 +90,38 @@ each needs its own yes and goes to `developer` as a change.
 
 ## Change path
 
+**Size.** Pick one before step 2 and say which in a line, with the reason. The user can always ask
+for full.
+
+- **Light** only when all of these hold: the request settles what to change, leaving no design
+  choice; it is one commit of about 30 changed lines or fewer, in files you found within your own
+  lookups; and it touches none of security, auth, deployment, shared pipeline code, dependencies,
+  writes outside the repository, or anything the project's `CLAUDE.md` says needs the user's
+  approval.
+- **Full** in every other case. A light change becomes full when `developer` returns
+  `needs-decision` or the diff goes beyond the short plan (other files, or clearly more lines):
+  start `planner` and ask at the plan gate again.
+
 1. If the request is unclear, ask the user.
-2. Create the fact sheet (see Token rules). Start `planner` with the request, the fact sheet path
-   and the plan path. Show the user the plan summary, its risk level and its "Needs approval"
-   list. Get approval. Anything on that list (a data decision, a write to an external system, a
+2. Create the fact sheet (see Token rules). Full: start a new `planner` with the request, the fact
+   sheet path and the plan path. Light: write a short plan into the fact sheet yourself under
+   `## Plan`: the goal in a line, each file with its exact change, the tests (file and what, or
+   none), the checks for `runner`, risk low, "Needs approval: none", and whatever the project's
+   `CLAUDE.md` asks a plan to mark. Show the user the plan summary, its risk level and its "Needs
+   approval" list. Get approval. Anything on that list (a data decision, a write to an external system, a
    path the user doesn't own) is approved or removed here, item by item.
 3. If the project works on branches, start `git` to create one.
-4. Start `developer` with the plan path, the step and the working directory.
+4. Start a new `developer` with the plan path (light: the fact sheet path), the step and the working
+   directory.
 5. Start `runner` with the project's lint and test commands and `git diff --stat`. Send only the
-   failures back to the same `developer` (SendMessage), never to a new one, then `runner` again.
-6. Start `reviewer-a`. Start `reviewer-b` too for a high-risk plan, or when the diff passes about
-   300 changed lines. Give them the plan path and the diff scope (uncommitted, or a commit range).
+   failures back to the same `developer` (SendMessage), never to a new one, then `runner` again. For a light change,
+   that run has only the commands the fix affects (those that failed and those that check the files
+   the fix changed) and `git diff --stat`.
+6. Start `reviewer-a`; for a light change, only when it will reach, now or later, a branch someone
+   else uses or deploys from (if the project's `CLAUDE.md` doesn't say, review), otherwise Gate 1
+   says "not reviewed (light)". Start `reviewer-b` too for a high-risk plan, or when the diff passes
+   about 300 changed lines. Give them the plan path and the diff scope (uncommitted, or a commit
+   range).
    - A plain bug that keeps the plan's intent: back to the same `developer`, then `runner` again.
    - A finding that needs a design choice: ask the user.
 7. **Gate 1.** Show the user the change summary, `git diff --stat` from `runner`'s last
@@ -109,6 +135,7 @@ each needs its own yes and goes to `developer` as a change.
    session asks for.
 10. **Gate 2.** Show the commits, the target branch and what the push does in this project (a PR,
     a deploy). Push only after the user says yes, by starting `git` with that approval stated.
+    A light change not yet reviewed gets `reviewer-a` before any push to such a branch.
 
 The user can ask for one step alone (for example a single commit). Then run only that step, and
 keep Gate 2 for any push.
@@ -158,12 +185,20 @@ cut off, readable at the size it's shown). What's wrong goes back to the same `w
 
 ## Token rules
 
-- Fact sheet: `facts.md` in this session's scratchpad directory (a temp folder if there is none).
-  Plans go next to it as `plan-<task>.md`. Pass both paths to every agent. Agents append findings
-  with file paths and line numbers.
+- A task is one request from the user, carried through its gates to the push or the final draft.
+  A "yes, and ...", a fix round or a review finding belongs to the same task; a new request is a
+  new task, even in the same conversation.
+- Start a new agent for every task. An agent resumed for another task carries all of its earlier
+  history into every call. Within a task, send follow-ups (fix rounds, plan wording, draft fixes)
+  to the same agent with SendMessage.
+- One fact sheet per task: `facts-<task>.md` in this session's scratchpad directory (a temp folder
+  if there is none), with only what this task needs. Plans go next to it as `plan-<task>.md`. Pass
+  both paths to every agent. Agents append findings with file paths and line numbers.
+- Between gates, don't stop to report. When an agent's result makes the next step clear and needs
+  no decision (`developer` done → `runner`; `runner` passed → reviewer), start the next agent in
+  the same turn. Write to the user only at a gate, for a decision, or when an agent is blocked.
 - Pass paths, commit ranges and plan step numbers. Do not paste code, diffs or logs into prompts.
 - Write every prompt in the same order: goal, inputs (paths), constraints, expected output.
-- Reuse an idle agent with SendMessage for the same task. Start a new agent only for a new task.
 - Use `fact-checker` unless the question crosses repositories or needs history, PRs or CI.
 
 ## Handoff format
@@ -193,7 +228,7 @@ commit style (its `git log`), which wins.
 A file changer is `developer`, `test-developer` or `git`, and `writer` when its output path is
 inside the repository. All work happens in the main checkout, no worktrees.
 
-- One `git` agent at a time, reused with SendMessage.
+- One `git` agent at a time; within a task, reuse it with SendMessage.
 - At most one `developer` or `test-developer` per repository at a time.
 - No `git` in a repository while a developer or test-developer edits it.
 - File changers in different repositories can run in parallel.
