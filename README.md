@@ -1,0 +1,95 @@
+# eghed-claude-agents
+
+A set of Claude Code agents and one skill, `/coordinate`, that turn Claude into a coordinator: it
+plans, hands the work to cheaper or specialised agents, checks it, and stops at approval points
+before tests are written, committed or pushed. It can also explain code and write handovers.
+
+It's adapted from a VS Code custom-agents coordinator guide by a friend of the author.
+
+## Install
+
+```bash
+git clone <this repo> && cd eghed-claude-agents
+./install.sh
+```
+
+This links the agents into `~/.claude/agents/` and the skill into `~/.claude/skills/coordinate`.
+It never overwrites a file of yours with the same name: it warns, skips it, and lists what it
+skipped at the end (rename or remove yours, run it again).
+
+- **No Fable on your plan?** `./install.sh --reviewer-b-model sonnet` installs `reviewer-b` as a
+  copy on that model. A copy doesn't follow `git pull`: run the same command again to update it.
+  A plain `./install.sh` keeps such a copy ("reviewer-b is your copy on <model>; kept"); remove it
+  to go back to the link.
+- **See what it would do:** `./install.sh --dry-run`
+- **Uninstall:** `./install.sh --uninstall` (removes only what it installed)
+- **Update:** `git pull`; if agents were added or renamed, run `./install.sh` again (safe to re-run;
+  it also removes links to agents that no longer exist). The links point into this folder, so
+  everyone gets the new version.
+
+## Use
+
+Type `/coordinate <task>` once per conversation. That conversation then stays coordinated: you talk
+to the coordinator, it talks to the agents. For a quick question, say so ("no coordinator for
+this one"). After a very long conversation, type `/coordinate` again to refresh its instructions.
+
+The coordinator is a skill, not an agent, because subagents can't start other subagents: your own
+session has to be the one that routes the work.
+
+### Change path
+
+For code, docs or configuration changes.
+
+1. `planner` writes a plan, with a risk level and a "Needs approval" list. **You approve the plan**
+   and each item on that list.
+2. `developer` implements; `runner` runs lint and tests; `reviewer-a` reviews (and `reviewer-b` for
+   risky or large changes).
+3. **Gate 1:** you see the summary, the diff and the commit message. Writing tests, committing and
+   pushing wait for your approval.
+4. `test-developer` writes tests; `runner` runs the full suite; `git` commits.
+5. **Gate 2:** you see the commits and what a push does here. Nothing is pushed before you say yes.
+
+### Describe path
+
+For "how does this work", state descriptions and handovers, of code or of Claude conversations. You
+can say who reads it and how it should sound; the default is concise, to a friendly coworker.
+
+- **Quick:** a short answer in chat.
+- **Explanation:** `researcher` gathers facts, `writer` writes for the reader.
+- **State / handover:** you approve an outline first; `researcher` and `session-reader` gather
+  facts from the code and from conversations; `writer` drafts; `doc-reviewer` checks each claim;
+  **you approve the draft** and say where it goes.
+
+### Agents
+
+| Agent | Model | What it does | May change |
+|-------|-------|--------------|------------|
+| `planner` | Opus | Plans a change | The plan and the fact sheet |
+| `developer` | Sonnet | Implements production code and docs | Code and docs, no tests, no git |
+| `test-developer` | Sonnet | Writes and runs tests, after Gate 1 | Tests only |
+| `git` | Haiku | Branches, commits, pushes with your approval | Git state only |
+| `runner` | Haiku | Runs lint and tests, returns failures | Nothing |
+| `fact-checker` | Haiku | One lookup in code or docs | The fact sheet |
+| `fact-checker-deep` | Sonnet | Questions across repos, history, PRs, CI | The fact sheet |
+| `reviewer-a` | Opus | Reviews a diff against the plan | Nothing |
+| `reviewer-b` | Fable | Second review on another model | Nothing |
+| `researcher` | Sonnet | Maps how code works and where a repo stands | The fact sheet |
+| `session-reader` | Sonnet | Extracts decisions and open items from conversations | The fact sheet |
+| `writer` | Opus | Writes the explanation or handover | The output file |
+| `doc-reviewer` | Sonnet | Checks a draft against code and facts | Nothing |
+
+The fact sheet is a shared notes file in the session's scratchpad, where agents append what they
+found, so nobody researches the same thing twice.
+
+## Per project
+
+Add a `## Agent workflow` section to the project's `CLAUDE.md`: branch, what a push does, lint
+and test commands, what needs your approval, test and commit style. Start from
+[`templates/agent-workflow.md`](templates/agent-workflow.md). Where it differs from the general
+setup, the project wins. Without it, the coordinator asks once and offers to write it for you.
+
+## Changing the setup
+
+Edit the files in this repo, commit, and let your coworkers `git pull`. Don't edit the agents only
+in `~/.claude`: those are links, so you'd be editing the repo anyway, and a copy you make there
+won't be shared.
