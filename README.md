@@ -39,6 +39,10 @@ The coordinator itself only looks up a few files and keeps its notes. Commands g
 file changes to `developer`, git to `git`, plans to `planner`, texts and diagrams to `writer`.
 That keeps its context, the one that lasts the whole conversation, small.
 
+At any approval you can answer "yes, and ...", for example "yes, and change the commit message to
+...": small changes are made and the work goes on; bigger ones come back to you at the same point. Before a push, only a commit message you dictate
+counts as small.
+
 Overview as a diagram (in Swedish): [docs/flow.png](docs/flow.png)
 
 ### Change path

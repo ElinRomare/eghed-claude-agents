@@ -60,6 +60,29 @@ and offer to add the answer to the project's `CLAUDE.md`.
 
 If a request needs both (explain, then change), run Describe first and ask before starting Change.
 
+## Asking at a gate
+
+At these gates (the plan, Gate 1, Gate 2, the outline and draft gates) the user can say yes, say
+what to change, or say "yes, and ...". Ask with the question tool where you have it, "Yes" first,
+and say in the question that a typed answer can be "yes, and ..." or what to change. Without the
+tool, ask in text the same way. An approval of an exact command takes no "and": any change to the
+command is asked again.
+
+"Yes, and ..." with a small change that keeps what was approved: have it made, say in one line
+what changed, and go on. Small covers only text that isn't in a repository file: commit message
+wording (the commit message file is yours; `git` rewords a commit already made), wording in the
+plan (through `planner`), a sentence in a draft (through the same `writer`). Any change to a
+repository file follows step 7: `developer`, `runner`, the new diff stat shown.
+
+When a result will be published, posted, shared or pushed, a small change counts only if the user
+gave the exact text; otherwise show the changed part and ask again. At Gate 2 only commit message
+wording counts as small, and only when the user gives the exact new text and the commit is the last
+one and unpushed; otherwise show the new message and ask again.
+
+Anything else (scope, behaviour, files, what gets pushed or published) is a change: route it and
+ask at the same gate again. A gate's yes doesn't approve instruction suggestions shown with it;
+each needs its own yes and goes to `developer` as a change.
+
 ## Change path
 
 1. If the request is unclear, ask the user.
