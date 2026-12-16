@@ -39,6 +39,8 @@ The coordinator itself only looks up a few files and keeps its notes. Commands g
 file changes to `developer`, git to `git`, plans to `planner`, texts and diagrams to `writer`.
 That keeps its context, the one that lasts the whole conversation, small.
 
+Overview as a diagram (in Swedish): [docs/flow.png](docs/flow.png)
+
 ### Change path
 
 For code, docs or configuration changes.

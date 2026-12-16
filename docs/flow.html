@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Claude Code med en koordinator</title>
+<style>
+  html, body { margin: 0; background: #fafaf7; }
+  svg { display: block; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; }
+</style>
+</head>
+<body>
+<svg id="d" xmlns="http://www.w3.org/2000/svg" width="1900" height="980" viewBox="0 0 1900 980"></svg>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("d");
+const C = {
+  opus:   { fill: "#efeaff", stroke: "#6d4aff", text: "#5232d9" },
+  sonnet: { fill: "#e6f0ff", stroke: "#2f6fde", text: "#1f56b8" },
+  haiku:  { fill: "#e3f5ea", stroke: "#1f9d55", text: "#17804a" },
+  gate:   { fill: "#fff3d1", stroke: "#e0a100", text: "#8a6200" },
+  ink: "#1f2937", soft: "#6b7280", line: "#9ca3af",
+};
+
+function el(name, attrs, parent = svg) {
+  const e = document.createElementNS(NS, name);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  parent.appendChild(e);
+  return e;
+}
+function text(x, y, str, attrs = {}) {
+  const t = el("text", { x, y, fill: C.ink, ...attrs });
+  t.textContent = str;
+  return t;
+}
+function lines(x, y, arr, size, attrs = {}) {
+  arr.forEach((s, i) => text(x, y + i * (size + 4), s, { "font-size": size, ...attrs }));
+}
+
+el("defs", {}).innerHTML =
+  `<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+     <path d="M0,0 L10,5 L0,10 z" fill="${C.line}"/></marker>`;
+
+function arrow(d, label, lx, ly) {
+  el("path", { d, fill: "none", stroke: C.line, "stroke-width": 2, "marker-end": "url(#a)" });
+  if (label) text(lx, ly, label, { "font-size": 14, fill: C.soft, "text-anchor": "middle", "font-style": "italic" });
+}
+
+// Node: kind = opus | sonnet | haiku | gate
+function node(x, y, w, h, kind, title, model, desc) {
+  const c = C[kind];
+  el("rect", { x, y, width: w, height: h, rx: 14, fill: c.fill, stroke: c.stroke, "stroke-width": 2 });
+  const cx = x + w / 2;
+  if (kind === "gate") {
+    text(cx, y + 38, "✋", { "font-size": 24, "text-anchor": "middle" });
+    lines(cx, y + 66, title, 16, { "text-anchor": "middle", "font-weight": 700, fill: c.text });
+    return;
+  }
+  text(cx, y + 28, title, { "font-size": 17, "text-anchor": "middle", "font-weight": 700 });
+  text(cx, y + 47, model, { "font-size": 13, "text-anchor": "middle", fill: c.text, "font-weight": 600 });
+  lines(cx, y + 70, desc, 14, { "text-anchor": "middle", fill: C.soft });
+}
+
+// Title
+text(60, 62, "Claude Code med en koordinator", { "font-size": 36, "font-weight": 800 });
+text(60, 100, "Du pratar med en. Den delegerar till specialister och frågar dig innan något viktigt händer.",
+  { "font-size": 19, fill: C.soft });
+
+// Coordinator
+el("rect", { x: 60, y: 400, width: 230, height: 150, rx: 18, fill: C.ink });
+text(175, 448, "Koordinator", { "font-size": 22, "font-weight": 800, fill: "#fff", "text-anchor": "middle" });
+lines(175, 478, ["skriv /coordinate, sen", "pratar du bara med den.", "Den slår upp lite,", "resten delegerar den"], 14,
+  { fill: "#d1d5db", "text-anchor": "middle" });
+
+// Lane 1: change code
+text(340, 228, "① Ändra kod", { "font-size": 21, "font-weight": 800 });
+const W = 152, G = 171, Y1 = 250, H1 = 112;
+const lane1 = [
+  ["opus", "Planner", "Opus", ["skriver planen"]],
+  ["gate", ["Du godkänner", "planen"]],
+  ["sonnet", "Developer", "Sonnet", ["skriver koden"]],
+  ["haiku", "Runner", "Haiku", ["kör alla kommandon,", "kort svar tillbaka"]],
+  ["opus", "Reviewer", "Opus (+ Fable)", ["granskar", "ändringen"]],
+  ["gate", ["Du godkänner", "ändringen"]],
+  ["sonnet", "Test-dev", "Sonnet", ["skriver testerna"]],
+  ["haiku", "Git", "Haiku", ["committar"]],
+  ["gate", ["Du godkänner", "push"]],
+];
+lane1.forEach((n, i) => {
+  const x = 340 + i * G;
+  if (n[0] === "gate") node(x, Y1, W, H1, "gate", n[1]);
+  else node(x, Y1, W, H1, n[0], n[1], n[2], n[3]);
+  if (i < lane1.length - 1) arrow(`M${x + W + 1} ${Y1 + H1 / 2} L${x + G - 3} ${Y1 + H1 / 2}`);
+});
+// fix loops back to developer
+const dev = 340 + 2 * G + W / 2, run = 340 + 3 * G + W / 2, rev = 340 + 4 * G + W / 2;
+arrow(`M${run} ${Y1 + H1 + 2} C${run} ${Y1 + H1 + 45}, ${dev + 10} ${Y1 + H1 + 45}, ${dev + 10} ${Y1 + H1 + 4}`,
+  "fel? tillbaka", (run + dev) / 2 + 5, Y1 + H1 + 26);
+arrow(`M${rev} ${Y1 + H1 + 2} C${rev} ${Y1 + H1 + 95}, ${dev - 10} ${Y1 + H1 + 95}, ${dev - 10} ${Y1 + H1 + 4}`,
+  "buggar? tillbaka", (rev + dev) / 2 + 40, Y1 + H1 + 98);
+
+// Lane 2: explain, document, hand over
+text(340, 588, "② Förklara, dokumentera, lämna över", { "font-size": 21, "font-weight": 800 });
+node(340, 605, 200, 84, "sonnet", "Researcher", "Sonnet", ["läser koden och git"]);
+node(340, 705, 200, 84, "sonnet", "Session-reader", "Sonnet", ["läser Claude-konversationer"]);
+node(600, 645, 210, 104, "opus", "Writer", "Opus", ["skriver texter, meddelanden", "och diagram"]);
+node(870, 645, 200, 104, "sonnet", "Doc-reviewer", "Sonnet", ["kollar varje påstående"]);
+node(1130, 645, 170, 104, "gate", ["Du godkänner", "utkastet"]);
+arrow("M541 647 C570 647, 570 680, 598 680");
+arrow("M541 747 C570 747, 570 714, 598 714");
+arrow("M811 697 L868 697");
+arrow("M1071 697 L1128 697");
+lines(1330, 680, ["→ i chatten, som fil,", "   eller en delad sida"], 16, { fill: C.soft });
+lines(1330, 735, ["Läsare och ton styr texten.", "Standard: kort och vänligt,", "som till en kollega."], 15, { fill: C.soft });
+text(1330, 812, "Diagram? Runner ritar bilden och kollar den.", { "font-size": 15, fill: C.haiku.text });
+text(340, 830, "Snabb fråga? Kort svar direkt i chatten. Ska något till andra, skriver Writer det.",
+  { "font-size": 16, fill: C.soft, "font-style": "italic" });
+
+// Coordinator -> lanes
+arrow("M291 445 C318 445, 316 306, 337 306", "ändra något", 360, 395);
+arrow("M291 515 C318 515, 316 647, 337 647", "förklara något", 372, 545);
+arrow("M291 525 C312 525, 312 747, 337 747");
+
+// Legend
+const LY = 905;
+[["opus", "Opus: planerar, granskar, skriver"], ["sonnet", "Sonnet: gör jobbet"],
+ ["haiku", "Haiku: springjobb, billigast"], ["gate", "✋ du bestämmer"]].forEach(([k, s], i) => {
+  const x = 60 + i * 330;
+  el("rect", { x, y: LY - 16, width: 22, height: 22, rx: 6, fill: C[k].fill, stroke: C[k].stroke, "stroke-width": 2 });
+  text(x + 32, LY + 1, s, { "font-size": 16 });
+});
+text(1840, LY + 1, "eghed-claude-agents", { "font-size": 16, fill: C.soft, "text-anchor": "end", "font-weight": 600 });
+</script>
+</body>
+</html>
